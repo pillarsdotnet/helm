@@ -28,7 +28,7 @@ GOTOOLCHAIN = go1.27.4
 
 # x/crypto through 0.58.0 still ships golang.org/x/crypto/openpgp, which
 # GO-2026-5932 flags as unmaintained and unsafe by design; 0.59.0 removed it.
-# x/net 0.61.0 is what 4.3.2 pins; 0.63.0 is current and carries nothing.
+# x/net 0.62.0 is what 4.3.3 pins; 0.63.0 is current and carries nothing.
 GO_MODULE_PINS = golang.org/x/crypto@v0.59.0 golang.org/x/net@v0.63.0
 
 # The module and build caches live under debian/ so that a build leaves the

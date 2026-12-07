@@ -1,3 +1,10 @@
+helm (4.3.3-1) UNRELEASED; urgency=medium
+
+  * New upstream release, built from the v4.3.3 tag with the same toolchain
+    and module pins.
+
+ -- Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>  Mon, 07 Dec 2026 08:37:51 -0500
+
 helm (4.3.2-1) UNRELEASED; urgency=medium
 
   * Build from upstream's source at the 4.3.2 tag, rather than repacking the
