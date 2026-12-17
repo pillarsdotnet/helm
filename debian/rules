@@ -11,8 +11,8 @@
 # Three things are pinned here, and all three are the point of the file:
 #   * the upstream tag (debian/changelog) and the commit it must resolve to
 #     (debian/upstream-commit);
-#   * the Go toolchain, through GOTOOLCHAIN, which the distribution's own go
-#     downloads and verifies against the checksum database;
+#   * the Go toolchain, through the versioned golang-1.27 in debian/control,
+#     which apt installs from this estate's own registry;
 #   * the two modules whose released versions carry advisories.
 include /usr/share/dpkg/pkg-info.mk
 
@@ -21,22 +21,50 @@ UPSTREAM_GIT = https://github.com/helm/helm.git
 UPSTREAM_COMMIT = $(shell grep -v '^#' debian/upstream-commit | tr -d '[:space:]')
 SRC = $(CURDIR)/build-src
 
-# Go 1.27.3, which upstream built 4.3.2 with, carries CVE-2026-97054 in
-# net/http (MaxBytesReader leaves the connection in a bad state). 1.27.4 is
-# the fix.
-GOTOOLCHAIN = go1.27.4
+# THE TOOLCHAIN IS AN APT PACKAGE, from this estate's own registry, which
+# .forgejo/build-check configures inside the build container when
+# debian/control asks for it. It replaces the GOTOOLCHAIN=go1.27.4 this used
+# to set, which made Go fetch that toolchain itself on every build.
+#
+# WHY THE CHANGE. A Go binary carries the standard library it was compiled
+# against, and the scan that gates publication reads that version out of the
+# finished binary -- so the compiler is a security-relevant dependency with
+# its own clock. Six advisories landed against 1.27.4 on 2026-12-11
+# (CVE-2026-97044, -97047, -97048, -97049, -97050 and -97053, all fixed in
+# 1.27.5), which is what this package was failing on. Naming the series in
+# debian/control rather than a patch release here means the next such
+# release is a republish of golang-1.27 and a rebuild, with no edit to this
+# file.
+#
+# Which Go is read back out of debian/control, so the version is declared in
+# one place; ":=" because this shells out, and a recursive variable would
+# re-run grep at every reference.
+GO_MM := $(shell grep -oE '\bgolang-1\.[0-9]+' debian/control | head -1 | sed 's/^golang-//')
+export GOROOT := /usr/lib/go-$(GO_MM)
+export PATH := $(GOROOT)/bin:$(PATH)
+# "local" so the build uses the toolchain apt installed and never downloads
+# another. GOPROXY stays on, because the module pins below are fetched.
+export GOTOOLCHAIN := local
 
 # x/crypto through 0.58.0 still ships golang.org/x/crypto/openpgp, which
-# GO-2026-5932 flags as unmaintained and unsafe by design; 0.59.0 removed it.
-# x/net 0.62.0 is what 4.3.3 pins; 0.63.0 is current and carries nothing.
-GO_MODULE_PINS = golang.org/x/crypto@v0.59.0 golang.org/x/net@v0.63.0
+# GO-2026-5932 flags as unmaintained and unsafe by design; 0.59.0 removed it
+# and 0.62.0 is current. 0.59.0 was the pin until 2026-12-17 and no advisory
+# forced it up: x/net 0.65.0 requires x/crypto 0.61.0 or newer, so the two
+# pins move together or the resolver refuses them.
+#
+# x/net 0.62.0 is what 4.3.3 pins and 0.63.0 is what this pinned until
+# 2026-12-17. GO-2026-7051 and GO-2026-7052 landed against 0.63.0 on
+# 2026-12-08 and are fixed in 0.64.0; 0.65.0 is current and carries nothing.
+# THESE ARE THE SAME TWO CVES THE TOOLCHAIN BUMP ABOVE CLEARS -- x/net
+# carries its own copy of the net/http code they are in, so the scan reports
+# each of them twice and both pins have to move.
+GO_MODULE_PINS = golang.org/x/crypto@v0.62.0 golang.org/x/net@v0.65.0
 
 # The module and build caches live under debian/ so that a build leaves the
 # tree as it found it; see debian/clean.
 export GOPATH = $(CURDIR)/debian/.gocache
 export GOCACHE = $(CURDIR)/debian/.gobuild
 export GOFLAGS = -mod=mod
-export GOTOOLCHAIN
 export CGO_ENABLED = 0
 
 # version.metadata is empty for a release build, which is what upstream's own

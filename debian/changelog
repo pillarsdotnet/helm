@@ -1,3 +1,20 @@
+helm (4.3.3-2) UNRELEASED; urgency=medium
+
+  * Take the Go toolchain from this estate's own registry instead of letting
+    GOTOOLCHAIN fetch it mid-build. debian/control now build-depends on
+    golang-1.27, which golang-toolchain-debian publishes, and debian/rules
+    sets GOTOOLCHAIN=local so the build uses that and downloads nothing.
+  * Rebuild against Go 1.27.5 and x/net 0.65.0, clearing the eight HIGH
+    findings that blocked 4.3.3-1 from being rebuilt. Six were the standard
+    library of 1.27.4 (CVE-2026-97044, -97047, -97048, -97049, -97050 and
+    -97053, all fixed in 1.27.5); the other two were CVE-2026-97044 and
+    -97047 again, reported a second time against x/net 0.63.0, which carries
+    its own copy of the net/http code they are in. 0.64.0 is the fix and
+    0.65.0 is current.
+  * Stop building for noble. No host this estate configures runs 24.04.
+
+ -- Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>  Thu, 17 Dec 2026 15:55:01 -0500
+
 helm (4.3.3-1) UNRELEASED; urgency=medium
 
   * New upstream release, built from the v4.3.3 tag with the same toolchain
